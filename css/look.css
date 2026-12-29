@@ -1,0 +1,48 @@
+/* Super Quest: bigger on tablets and computers, and a richer look. Every fixed size in the other styles is multiplied by --sq (adopt.py). */
+:root { --sq: 1; }
+@media (min-width: 700px) and (min-height: 620px) { :root { --sq: 1.18; } }
+@media (min-width: 800px) and (min-height: 760px) { :root { --sq: 1.3; } }
+@media (min-width: 1000px) and (min-height: 950px) { :root { --sq: 1.5; } }
+
+/* top bar */
+.pill { background: linear-gradient(#33265c, #1b1230); box-shadow: inset 0 2px 0 #ffffff24, 0 3px 0 #0a072066; }
+.grownb { background: linear-gradient(#33265c, #1b1230); box-shadow: inset 0 2px 0 #ffffff24, 0 3px 0 #0a072066; }
+.play .hud { background: linear-gradient(#35285e, #241a38); box-shadow: 0 4px 0 #120b20; position: relative; z-index: 2; }
+.play .prog i { box-shadow: inset 0 3px 0 #0003; } .play .prog i.done { background: linear-gradient(#ffe08a, #ffb81f); }
+
+/* home: the doors */
+.door > b { background: linear-gradient(#fffdf5, #ffeec4); }
+.door .art::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(160deg, #ffffff3d, transparent 34%), radial-gradient(120% 60% at 50% 112%, #0a072066, transparent 70%); }
+.door .m { animation: sq-bob 3.4s ease-in-out infinite; } .door:nth-child(2) .m { animation-delay: -.9s; } .door:nth-child(3) .m { animation-delay: -1.8s; } .door:nth-child(4) .m { animation-delay: -2.6s; }
+@keyframes sq-bob { 50% { transform: translateY(-4%); } }
+.d-v .art { background: radial-gradient(56% 46% at 50% 46%, #ffe9a8d9, #ffd45a55 46%, transparent 72%), linear-gradient(#0000 82%, #6b3a1c 82% 84.5%, #a8622f 84.5%), repeating-linear-gradient(90deg, #7d1433 0 5%, #b3244c 5% 8%, #c9335b 8% 10%, #9c1c41 10% 12.5%); }
+@media (hover: hover) { .door:not(:disabled):hover { transform: translateY(calc(-4px * var(--sq))); } }
+
+/* lessons: a night sky with hills in place of a plain colour */
+.learn { background:
+  radial-gradient(58% 34% at 50% 38%, #9a7bff8c, transparent 72%),
+  radial-gradient(3px 3px at 9% 12%, #fff, transparent), radial-gradient(2px 2px at 22% 24%, #d9d0ff, transparent), radial-gradient(3px 3px at 84% 9%, #fff, transparent), radial-gradient(2px 2px at 93% 28%, #d9d0ff, transparent), radial-gradient(2px 2px at 66% 6%, #fff, transparent), radial-gradient(3px 3px at 5% 58%, #d9d0ff, transparent), radial-gradient(2px 2px at 96% 62%, #fff, transparent),
+  radial-gradient(64% 15% at 18% 101%, #2a1c5f 99%, transparent), radial-gradient(70% 19% at 84% 103%, #34236f 99%, transparent), radial-gradient(90% 25% at 46% 106%, #402c86 99%, transparent),
+  linear-gradient(#2a1f6d, #5b3fb8); }
+.gcard, .tcard { background: radial-gradient(90% 80% at 50% 30%, #fffef9, #fff3d2); box-shadow: 0 calc(9px * var(--sq)) 0 #1b1230a6, 0 calc(22px * var(--sq)) calc(40px * var(--sq)) #0a072066; }
+.wcard { background: linear-gradient(#fffdf5, #ffefca); box-shadow: 0 calc(6px * var(--sq)) 0 #1b1230a6; } .wcard.done { background: linear-gradient(#e6fcea, #c3f0cd); }
+.learn .btn.go { min-width: calc(120px * var(--sq)); justify-content: center; }
+
+/* shop */
+.shopwrap .try { background: radial-gradient(circle at 50% 46%, #8d9aff, #4a3bb0 46%, #2a2166 78%); }
+
+/* videos */
+.vth-shelf { background: radial-gradient(3px 3px at 7% 40%, #fff9, transparent), radial-gradient(3px 3px at 95% 66%, #fff9, transparent), radial-gradient(120% 90% at 50% 0, #7a55ea, #2a1a5e 72%); }
+.vth-card { background: linear-gradient(#fffdf5, #ffeec4); }
+
+/* only on tablets and computers */
+@media (min-width: 700px) and (min-height: 620px) {
+  .tcard { --k: 2.5; } .tcard .side .v { --k: 1.9; } .tcard .pv { zoom: 2; } .gcard b { font-size: calc(150px * var(--sq)); } .gcard .pic { max-height: calc(210px * var(--sq)); width: auto; } .gcard span em { font-size: calc(36px * var(--sq)); }
+  .wgrid { grid-template-columns: repeat(auto-fit, minmax(calc(160px * var(--sq)), 1fr)); gap: calc(16px * var(--sq)); } .wcard { min-height: calc(136px * var(--sq)); }
+  .vth-list { align-content: safe center; }
+}
+@media (min-width: 700px) and (orientation: portrait) {
+  .home .top { gap: 1.6vw; } .home .logo h1 { font-size: clamp(56px, 8.4vw, 104px); } .home .me { flex: 0 1 34vw; margin-left: 3.4vw; } .gift { width: 13vw; }
+  .shopwrap { grid-template-columns: 27% 1fr; } .goods { grid-template-columns: repeat(3, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .door .m { animation: none; } }
