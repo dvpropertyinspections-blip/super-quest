@@ -10,7 +10,9 @@
   window.questSignedOut = window.booksSignedOut = () => { try { localStorage.removeItem(KEY); } catch (e) { } location.replace('start.html'); };
   if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !started) location.reload(); }); navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => { }); }
   (async () => {
-    let epoch; try { const c = new AbortController(), t = setTimeout(() => c.abort(), 6000), r = await window.fetch('/_api/quest', { signal: c.signal }); clearTimeout(t); if (r.status === 401) return window.questSignedOut(); if (r.ok) { const j = await r.json(); epoch = j.epoch; window.QUEST_ME = { id: j.me.id, name: j.me.name, kind: j.me.kind, base: j.me.base }; try { localStorage.setItem('super-quest-me', JSON.stringify(window.QUEST_ME)); } catch (e) { } } } catch (e) { }
+    let epoch; try { const c = new AbortController(), t = setTimeout(() => c.abort(), 6000), r = await window.fetch('/_api/quest', { signal: c.signal }); clearTimeout(t); if (r.status === 401) return window.questSignedOut(); if (r.ok) { const j = await r.json(); epoch = j.epoch; const me = window.QUEST_ME = { id: j.me.id, name: j.me.name, kind: j.me.kind, base: j.me.base, home: j.me.home };
+      // the first page of this device then opens with this family, also after signing out
+      try { const put = (k, v) => localStorage.setItem(k, JSON.stringify(v)), p = { name: me.name, base: me.base, n: j.pin, code: j.family.code }; put('super-quest-me', me); put('super-quest-family', p.code); put('super-quest-known', [p, ...(JSON.parse(localStorage.getItem('super-quest-known')) || []).filter(x => x && x.code && !(x.name === p.name && x.code === p.code))].slice(0, 16)); } catch (e) { } } } catch (e) { }
     // without a connection the game goes on with what this device remembers, and saves later
     window.QUEST_EPOCH = epoch; // family.js knows what to do without one
     started = true; for (const f of FILES) { const s = document.createElement('script'); s.src = f; s.async = false; document.body.append(s); }

@@ -1,14 +1,17 @@
-/* Super Quest's first page: who is playing, the secret PIN, and joining with the invite code. The same file at home and on GitHub:
-   at home the server lists the players and answers with a cookie; the copy on GitHub knows only who played on this device, and gets a key. */
+/* Super Quest's first page: the family's code, who is playing, the secret PIN, and joining. The same file at home and on GitHub: at home the
+   server lists the owner's family and answers with a cookie; the copy on GitHub starts with a code, then remembers that family, and gets a key. */
 'use strict';
 (() => {
-  const B = document.body, SERVER = B.dataset.server || '', WEB = !!SERVER, main = document.querySelector('main.door'), KEY = 'super-quest-key', KNOWN = 'super-quest-known', ART = WEB ? 'heroes/' : '/heroes/', GAME = WEB ? './' : '/';
+  const B = document.body, SERVER = B.dataset.server || '', WEB = !!SERVER, main = document.querySelector('main.door'), KEY = 'super-quest-key', KNOWN = 'super-quest-known', FAMILY = 'super-quest-family', ART = WEB ? 'heroes/' : '/heroes/', GAME = WEB ? './' : '/';
   const HEROES = { girl: [['zuri', 'Zuri'], ['nova', 'Nova'], ['luna', 'Luna'], ['maya', 'Maya']], boy: [['kai', 'Kai'], ['ren', 'Ren'], ['leo', 'Leo'], ['omar', 'Omar']] };
   const mem = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); return true; } catch (e) { return false; } } };
   const el = (t, c, ...k) => { const e = document.createElement(t); if (c) e.className = c; e.append(...k.filter(x => x != null)); return e; }, btn = (c, f, ...k) => { const b = el('button', c, ...k); b.type = 'button'; b.onclick = f; return b; };
   const pic = (b, c = 'face') => { const i = el('img', c); i.src = ART + (/^[a-z]+$/.test(b || '') ? b : 'kai') + '.svg'; i.alt = ''; i.onerror = () => { i.onerror = null; i.src = ART + 'kai.svg'; }; return i; };
   let who = [], invite = (/[#&]code=([A-Za-z0-9-]{4,20})/.exec(location.hash) || [])[1] || '', talk = false, keys = null, J = {};
   try { who = WEB ? (mem.get(KNOWN) || []).filter(p => p && typeof p.name === 'string') : JSON.parse(B.dataset.who || '[]'); } catch (e) { }
+  const mine = () => (WEB && mem.get(FAMILY)) || '', same = (a, b) => a.name.toLowerCase() === b.name.toLowerCase() && (a.code || '') === (b.code || '');
+  // the players of a family are remembered on this device, so it opens like their own app
+  const learn = (list, code) => { const L = list.map(p => ({ name: p.name, base: p.base, n: p.n, code })); who = [...who.filter(p => p.code !== code), ...L]; if (WEB) { mem.set(KNOWN, who.slice(-16)); mem.set(FAMILY, code); } };
 
   // the question can be read out loud, for children who cannot read yet
   const speak = t => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-CA'; u.rate = .9; speechSynthesis.speak(u); } catch (e) { } }, can = 'speechSynthesis' in window;
@@ -23,20 +26,19 @@
     if (!r || !r.ok) throw new Error(j.message || 'The game cannot be reached. Please check the internet and try again.'); return j;
   }
   function enter(j, hello) {
-    const me = j.me; mem.set(KNOWN, [{ name: me.name, base: me.base, n: me.n }, ...(mem.get(KNOWN) || []).filter(p => p.name !== me.name)].slice(0, 8)); mem.set('super-quest-me', me);
+    const me = j.me; if (WEB) { const p = { name: me.name, base: me.base, n: me.n, code: me.code }; mem.set(KNOWN, [p, ...(mem.get(KNOWN) || []).filter(x => !same(x, p))].slice(0, 16)); mem.set(FAMILY, me.code); } mem.set('super-quest-me', me);
     if (WEB && !mem.set(KEY, j.token)) return tell('This browser does not let the game remember anything. Please turn off private browsing.', true);
     tell(hello); if (talk) speak(hello); setTimeout(() => location.replace(GAME), hello.includes('coins') ? 2600 : 500);
   }
 
   // ---------- who is playing? ----------
   function start() {
-    J = {}; const known = who.map(p => btn('tile', () => pin(p), pic(p.base), el('b', '', p.name))), plus = btn('tile plus', () => code(), el('span', 'face', '+'), el('b', '', 'New player'));
+    J = {}; if (!who.length) return code('open'); const known = who.map(p => btn('tile', () => pin(p), pic(p.base), el('b', '', p.name))), plus = btn('tile plus', () => { if (!mine()) return code('new'); J.code = mine(); name(); }, el('span', 'face', '+'), el('b', '', 'New player'));
     let on = false; try { on = WEB && !!localStorage.getItem(KEY); } catch (e) { }
-    page('who', who.length ? 'Who is playing?' : 'Welcome, hero!', who.length ? 'Who is playing? Tap your picture.' : 'Welcome, hero! Tap New player, or tap I have a name.', null, 0, el('div', 'tiles' + (known.length > 3 ? ' many' : ''), ...known, plus),
-      WEB || !who.length ? btn('small', () => named(), who.length ? 'My name is not here' : 'I already have a name') : null, on ? btn('small', () => location.replace(GAME), 'Go on with the game') : null, WEB ? null : (() => { const a = el('a', 'small', 'Grown-ups: players and invite code'); a.href = '/players'; return a; })());
+    page('who', 'Who is playing?', 'Who is playing? Tap your picture.', null, 0, el('div', 'tiles' + (known.length > 3 ? ' many' : ''), ...known, plus),
+      on ? btn('small', () => location.replace(GAME), 'Go on with the game') : null, btn('small', () => code('open'), 'I have another code'), WEB ? null : (() => { const a = el('a', 'small', 'Grown-ups: players and invitations'); a.href = '/players'; return a; })());
   }
   const ask = (label, attrs, next, go, hint) => { const i = el('input'), g = el('button', 'go', go); g.type = 'submit'; Object.assign(i, { type: 'text', autocomplete: 'off', required: true, ...attrs }); i.setAttribute('aria-label', label); i.spellcheck = false; tell(''); const f = el('form', 'one', i, hint ? el('p', 'hint', hint) : null, say, g); let busy = false; f.onsubmit = async e => { e.preventDefault(); if (busy) return; busy = true; g.disabled = true; try { await next(i.value.trim()); } catch (x) { tell(x.message, true); if (talk) speak(x.message); i.focus(); } busy = false; g.disabled = false; }; setTimeout(() => i.focus(), 60); return f; };
-  function named() { page('step', 'What is your name?', '', start, 0, ask('Your name', { maxLength: 14, autocapitalize: 'words' }, async v => pin({ name: v }), 'Next')); }
 
   // ---------- the PIN pad ----------
   function pad(n, done) {
@@ -48,24 +50,28 @@
   }
   addEventListener('keydown', e => { if (!keys || e.ctrlKey || e.metaKey || e.altKey) return; if (/^[0-9]$/.test(e.key)) keys(e.key); else if (e.key === 'Backspace') { e.preventDefault(); keys('del'); } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') keys('go'); });
   function pin(p, oops) {
-    const n = p.n >= 4 ? p.n : ((mem.get(KNOWN) || []).find(k => k.name.toLowerCase() === p.name.toLowerCase()) || {}).n; tell('');
-    page('step pinpad', `Hi, ${p.name}!`, `Hi, ${p.name}! Type your secret PIN.`, start, 0, pic(p.base, 'me'), ...pad(WEB && !p.base ? 0 : n, async s => {
-      let j; try { j = await send('in', { name: p.name, pin: s }); } catch (x) { if (!WEB || !n) throw x; mem.set(KNOWN, (mem.get(KNOWN) || []).map(k => k.name === p.name ? { ...k, n: 0 } : k)); who = mem.get(KNOWN) || who; return pin({ ...p, n: 0 }, x.message); } // the PIN may be longer now: ask for Go
+    if (WEB && !p.code && !mine()) return code('open'); const n = p.n; tell('');
+    page('step pinpad', `Hi, ${p.name}!`, `Hi, ${p.name}! Type your secret PIN.`, start, 0, pic(p.base, 'me'), ...pad(n >= 4 ? n : 0, async s => {
+      let j; try { j = await send('in', { ...(p.code || mine() ? { code: p.code || mine() } : {}), name: p.name, pin: s }); } catch (x) { if (!WEB || !n) throw x; who = who.map(k => same(k, p) ? { ...k, n: 0 } : k); mem.set(KNOWN, who); return pin({ ...p, n: 0 }, x.message); } // the PIN may be longer now: ask for Go
       enter(j, `Welcome back, ${p.name}!`);
     })); tell(oops || 'Type your secret PIN', !!oops);
   }
 
   // ---------- a new player ----------
-  const code = () => { page('step', 'Type the invite code', 'Type the invite code. A grown-up has it.', start, 1, ask('Invite code', { maxLength: 20, autocapitalize: 'characters', placeholder: 'ROCKET-1234', value: J.code || invite }, async v => { await send('code', { code: v }); J.code = v; name(); }, 'Next', 'A grown-up has it.')); };
-  const name = () => { page('step', 'What is your name?', 'What is your name? Your first name is enough.', code, 2, ask('Your name', { maxLength: 14, autocapitalize: 'words', value: J.name || '' }, async v => { await send('code', { code: J.code, name: v }); J.name = v; kind(); }, 'Next', 'Just your first name.')); };
+  // 'open': show the family of this code, or start it; 'new': straight on to a new player
+  const code = way => {
+    const f = ask('Your code', { maxLength: 40, autocapitalize: 'characters', placeholder: 'TIGER-ROCKET-1234', value: J.code || invite }, async v => { const j = await send('code', { code: v }); J.code = j.code; if (way === 'open' && j.players.length) { learn(j.players, j.code); return start(); } if (WEB) mem.set(FAMILY, j.code); J.back = way; name(); }, 'Next', 'Type the code from your invitation.');
+    if (who.length) page('step', 'Type your code', 'Type your code. It is in your invitation.', start, 1, f); else page('who code', 'Welcome, hero!', 'Welcome, hero! Type your code. It is in your invitation.', null, 0, f);
+  };
+  const name = () => { page('step', 'What is your name?', 'What is your name? Your first name is enough.', () => J.back ? code(J.back) : start(), 2, ask('Your name', { maxLength: 14, autocapitalize: 'words', value: J.name || '' }, async v => { await send('code', { code: J.code, name: v }); J.name = v; kind(); }, 'Next', 'Just your first name.')); };
   const kind = () => page('step', `Hi, ${J.name}! Girl or boy?`, `Hi, ${J.name}! Are you a girl or a boy?`, name, 3, el('div', 'tiles two', ...[['girl', 'Girl', 'nova'], ['boy', 'Boy', 'ren']].map(([k, t, b]) => { const x = btn('tile big ' + k, () => { J.kind = k; hero(); }, pic(b), el('b', '', t)); x.dataset.kind = k; return x; })));
   const hero = () => page('step', 'Pick your hero!', '', kind, 4, el('div', 'tiles many', ...[...HEROES[J.kind], ...HEROES[J.kind === 'girl' ? 'boy' : 'girl']].map(([k, t]) => { const x = btn('tile', () => { J.base = k; pin1(); }, pic(k), el('b', '', t)); x.dataset.hero = k; return x; })));
   const pin1 = msg => { tell(''); page('step pinpad', 'Choose a secret PIN', 'Choose a secret PIN. Four numbers that you can remember.', hero, 5, pic(J.base, 'me'), ...pad(4, async s => { if (new Set(s).size === 1 || '0123456789'.includes(s) || '9876543210'.includes(s)) throw new Error('That is too easy to guess. Choose another one.'); J.pin = s; pin2(); })); tell(msg || '4 numbers that you can remember', !!msg); };
   const pin2 = () => {
     tell(''); page('step pinpad', 'Type it one more time', '', () => pin1(), 6, pic(J.base, 'me'), ...pad(4, async s => {
       if (s !== J.pin) return pin1('Those were not the same. Try again!');
-      const j = await send('join', J); keys = null; page('step hooray', `Welcome, ${J.name}!`, '', null, 0, pic(J.base, 'me'), say, el('div', 'coins', ...Array.from({ length: 14 }, (_, i) => { const c = el('i'); c.style.left = (4 + i * 7) + '%'; c.style.animationDelay = (i * 7 % 10) / 10 + 's'; return c; }))); enter(j, 'You get 100 coins to start!');
+      const j = await send('join', { code: J.code, name: J.name, kind: J.kind, base: J.base, pin: J.pin }); keys = null; page('step hooray', `Welcome, ${J.name}!`, '', null, 0, pic(J.base, 'me'), say, el('div', 'coins', ...Array.from({ length: 14 }, (_, i) => { const c = el('i'); c.style.left = (4 + i * 7) + '%'; c.style.animationDelay = (i * 7 % 10) / 10 + 's'; return c; }))); enter(j, 'You get 100 coins to start!');
     })); tell('So you remember it');
   };
-  window.questDoor = { start: () => invite ? code() : start(), invite }; if (!WEB) start();
+  window.questDoor = { start: () => invite && !(who.length && invite.toUpperCase() === mine()) ? code('open') : start(), invite }; if (!WEB) start();
 })();

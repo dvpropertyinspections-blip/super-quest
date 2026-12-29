@@ -41,7 +41,7 @@
       const cheers = p.me ? null : el("div", "pl-cheers", ...(p.cheered ? [el("em", "", "Cheer sent!")] : CHEER.map(([c, l], k) => { const b = btn("", async () => { fx.star?.(); b.parentNode.replaceChildren(el("em", "", "Cheer sent!")); try { await ask("/_api/quest/cheer", { to: p.id, kind: k }); } catch (e) { toast("That did not work. Try again later."); } }, art("", A.pic(c))); b.setAttribute("aria-label", `${l} for ${p.name}`); return b; })));
       return el("li", p.me ? "me" : "", el("i", "pl-n", String(i + 1)), art("pl-hero", A.hero(p.hero, { noshadow: 1, nopet: 1 })), el("div", "", el("b", "", p.me ? p.name + " (you)" : p.name), el("span", "", `Level ${St.level(p.xp).l}`), p.streak > 1 ? art("pl-fire", A.icon("fire") + `<s>${+p.streak}</s>`) : null), el("strong", "", String(p.week), el("small", "", p.week === 1 ? "mission" : "missions")), cheers);
     };
-    body.replaceChildren(...[el("section", "pl-goal " + t.chest, chest, el("div", "", line, el("span", "pl-bar", fill), el("small", "", `${t.done} of ${t.goal} missions, all heroes together`)), open), el("ul", "pl-list", ...t.players.map(card)), t.players.length < 2 ? el("p", "pl-hint", "More heroes, more fun! A grown-up can invite a friend: tap Grown-ups, then look for the invite code.") : null].filter(Boolean));
+    body.replaceChildren(...[el("section", "pl-goal " + t.chest, chest, el("div", "", line, el("span", "pl-bar", fill), el("small", "", `${t.done} of ${t.goal} missions, all heroes together`)), open), el("ul", "pl-list", ...t.players.map(card)), t.players.length < 2 ? el("p", "pl-hint", "More heroes, more fun! A brother or sister can join with your family's code: tap Grown-ups to see it.") : null].filter(Boolean));
   }
 
   // ---------- the reports speak about this player ----------
@@ -49,7 +49,7 @@
   // words in a list, such as words to practise, stay as they are
   const she = t => t.replace(/\b(he|him|his|himself)\b/gi, (w, _, i) => /(^|[:,]\s*)$/.test(t.slice(0, i)) && /^\s*([,.]|$)/.test(t.slice(i + w.length)) ? w : same(w, SHE[w.toLowerCase()]));
   function words() {
-    const h = app.querySelector("header h1"); if (h && me.name && /^He\b/.test(h.textContent)) h.textContent = h.textContent.replace(/^He\b/, me.name); if (me.kind !== "girl") return;
+    const h = app.querySelector("header h1"); if (h && me.name && /^He\b/.test(h.textContent)) h.textContent = h.textContent.replace(/^He\b/, me.name); if (!me.home) for (const n of app.querySelectorAll("header > p")) if (/your (own )?server/.test(n.textContent)) n.textContent = n.textContent.replace("on your own server", "online").replace("save it to your server", "save it online").replace("reach your server", "reach the internet"); if (me.kind !== "girl") return;
     const w = document.createTreeWalker(app, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode; if (/\b(he|him|his|himself)\b/i.test(n.data) && !n.parentElement.closest(".chips,table,.worlds,.fam")) { const t = she(n.data); if (t !== n.data) n.data = t; } }
   }
   new MutationObserver(() => { if (app.className === "home") home(); else if (app.classList.contains("report")) words(); }).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
