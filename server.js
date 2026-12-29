@@ -97,6 +97,20 @@ function write(path, method, data) {
   function done() { const n = c.pending.get(id) - 1; n ? c.pending.set(id, n) : c.pending.delete(id); unsaved--; if (chains.get(path) === job) chains.delete(path); }
 }
 
+/* many records at once, [[path, data], ...]: shown at once, saved 200 at a time; tell(n) says how far it is */
+async function many(list, tell) {
+  const W = list.map(([p, d]) => { const path = check(p, 0), i = path.lastIndexOf('/'); return {path, c: getCol(path.slice(0, i)), id: path.slice(i + 1), text: JSON.stringify(d)}; }), all = new Set(W.map(w => w.c)); let i = 0;
+  const put = (w, seq) => w.c.docs.set(w.id, {data: freeze(JSON.parse(w.text)), seq}), free = w => { const n = w.c.pending.get(w.id) - 1; n ? w.c.pending.set(w.id, n) : w.c.pending.delete(w.id); return !n; };
+  unsaved++; for (const w of W) { w.c.pending.set(w.id, (w.c.pending.get(w.id) || 0) + 1); const cur = w.c.docs.get(w.id); put(w, cur ? cur.seq : 0); } all.forEach(emit);
+  try {
+    for (; i < W.length; i += 200) {
+      const part = W.slice(i, i + 200); await Promise.all(part.map(w => Promise.resolve(chains.get(w.path)).catch(() => {})));
+      const r = await api('POST', '/_api/docs', `[${part.map(w => `{"p":${JSON.stringify(w.path)},"data":${w.text}}`).join(',')}]`);
+      part.forEach((w, k) => { if (free(w)) { w.c.gone.delete(w.id); const e = w.c.docs.get(w.id); if (e) e.seq = 0; apply(w.c, w.id, JSON.parse(w.text), r.first + k); } }); all.forEach(emit); if (tell) tell(Math.min(i + 200, W.length));
+    }
+  } catch (e) { for (const w of W.slice(i)) if (free(w)) { const x = w.c.docs.get(w.id); if (x) x.seq = 0; w.c.gone.delete(w.id); } for (const c of all) if (c.loaded) load(c).catch(() => {}); throw e; } finally { unsaved--; }
+}
+
 /* ---- the database functions the apps use ---- */
 const metaOf = (c, id) => ({fromCache: false, hasPendingWrites: id == null ? c.pending.size > 0 : c.pending.has(id)});
 const snapOf = (c, id) => { const e = c.docs.get(id); return Object.freeze({id, exists: !!e, data: () => e && e.data, metadata: metaOf(c, id)}); };
@@ -138,7 +152,7 @@ function colRef(p) {
 }
 const TYPES = {pdf: 'application/pdf', csv: 'text/csv', json: 'application/json', html: 'text/html', txt: 'text/plain', zip: 'application/zip'};
 const parts = {
-  db: () => ({doc: docRef, collection: colRef}),
+  db: () => ({doc: docRef, collection: colRef, many}),
   assets: () => ({
     upload: blob => api('POST', '/_api/files', blob, 2),
     list: () => api('GET', '/_api/files'),
