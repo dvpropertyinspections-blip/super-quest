@@ -49,6 +49,8 @@
   // words in a list, such as words to practise, stay as they are
   const she = t => t.replace(/\b(he|him|his|himself)\b/gi, (w, _, i) => /(^|[:,]\s*)$/.test(t.slice(0, i)) && /^\s*([,.]|$)/.test(t.slice(i + w.length)) ? w : same(w, SHE[w.toLowerCase()]));
   function words() {
+    // the page about devices: one button for every kind of device
+    const d = [...app.querySelectorAll(".hubrep section h3")].find(x => x.textContent === "Put the app on your devices"); if (d && !d.parentNode.querySelector(".pl-install")) { const a = el("a", "btn soft pl-install", "Install the app"); a.href = (window.QUEST_HOSTED ? "" : "https://dvpropertyinspections-blip.github.io/super-quest/") + "start.html#install"; const r = el("div", "row left", a), li = [...d.parentNode.querySelectorAll("li")]; li.filter(x => !/^No sound/.test(x.textContent)).forEach(x => x.remove()); d.after(el("p", "small", "For Windows, Android, iPhone, iPad and Mac. It gets its own icon and works without the browser around it."), r); }
     const h = app.querySelector("header h1"); if (h && me.name && /^He\b/.test(h.textContent)) h.textContent = h.textContent.replace(/^He\b/, me.name); if (!me.home) for (const n of app.querySelectorAll("header > p")) if (/your (own )?server/.test(n.textContent)) n.textContent = n.textContent.replace("on your own server", "online").replace("save it to your server", "save it online").replace("reach your server", "reach the internet"); if (me.kind !== "girl") return;
     const w = document.createTreeWalker(app, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode; if (/\b(he|him|his|himself)\b/i.test(n.data) && !n.parentElement.closest(".chips,table,.worlds,.fam")) { const t = she(n.data); if (t !== n.data) n.data = t; } }
   }
