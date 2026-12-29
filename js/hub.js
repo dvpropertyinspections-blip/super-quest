@@ -29,7 +29,7 @@
     const [x, y] = a.updated >= b.updated ? [a, b] : [b, a], o = fill(copy(x)); o.own = [...new Set([...o.own, ...y.own])]; o.coins = Math.max(x.coins, y.coins); o.xp = Math.max(x.xp, y.xp); if ((y.streak.last || "") > (o.streak.last || "")) o.streak = copy(y.streak);
     if ((y.bonus || "") > o.bonus) o.bonus = y.bonus; for (const k in y.vids) o.vids[k] = Math.max(o.vids[k] || 0, y.vids[k]); for (const k in y.vdays) if (!o.vdays[k] || o.vdays[k].min < y.vdays[k].min) o.vdays[k] = copy(y.vdays[k]); if (y.vlog.length > o.vlog.length) o.vlog = copy(y.vlog); o.started = x.started || y.started; o.rev = Math.max(a.rev, b.rev); return o;
   }
-  HUB.save = now => { const s = sig(); if (s === seen) return; seen = s; H.rev++; H.updated = Date.now(); keep(); clearTimeout(saver); saver = setTimeout(push, now ? 50 : 4000); };
+  HUB.save = now => { const s = sig(); if (s === seen) { if (now && H.rev !== H.synced) { clearTimeout(saver); saver = setTimeout(push, 20); } return; } seen = s; H.rev++; H.updated = Date.now(); keep(); clearTimeout(saver); saver = setTimeout(push, now ? 50 : 4000); };
   async function push() {
     if (!doc) return; if (busy) { again = true; return; } busy = true; const rev = H.rev;
     try { const o = copy(H); o.synced = rev; await doc.set(o); H.synced = rev; keep(); } catch (e) { console.warn("save", e); clearTimeout(saver); saver = setTimeout(push, 20000); }

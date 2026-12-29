@@ -28,11 +28,20 @@
   const el = (t, c, ...k) => { const e = document.createElement(t); if (c) e.className = c; e.append(...k.filter(x => x != null)); return e; }, btn = (t, c, f) => { const b = el('button', c, t); b.type = 'button'; b.onclick = f; return b; };
   const when = t => new Date(t).toLocaleString('en-CA', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }), mine = () => (me.name || 'The player') + "'s PIN";
 
+  // saves that still wait for their few seconds go out now
+  const G = () => HUB.games().map(p => window[p.g]), st = g => g.S_ || g.S, open = () => HUB.H.rev !== HUB.H.synced || G().some(g => st(g).started && st(g).rev !== st(g).synced), flush = () => { HUB.save(true); G().forEach(g => { if (st(g).started && st(g).rev !== st(g).synced) g.St.save(true); }); };
+  document.addEventListener('visibilitychange', () => { try { if (document.hidden && !going && open()) flush(); } catch (e) { } });
   // everything that was just played goes to the server first; if that is not possible it stays on this device, under this player
   async function leave() {
     if (going) return; const w = el('div', 'fam-back', el('p', 'fam-wait', 'One moment…')); document.body.append(w);
-    try { const G = HUB.games().map(p => window[p.g]), st = g => g.S_ || g.S, open = () => HUB.H.rev !== HUB.H.synced || G.some(g => st(g).started && st(g).rev !== st(g).synced); HUB.save(true); G.forEach(g => { if (st(g).started && st(g).rev !== st(g).synced) g.St.save(true); }); for (let i = 0; i < 30 && open(); i++) await new Promise(r => setTimeout(r, 100)); } catch (e) { }
-    await plain('/_api/logout', { method: 'POST', headers: { 'X-Home-App': '1' } }).catch(() => { }); going = true; try { Storage.prototype.setItem = () => { }; } catch (e) { } addEventListener('beforeunload', e => e.stopImmediatePropagation(), true); out();
+    try {
+      flush();
+      if (window.questBye) { // everything that is not on the server yet and signing out, in one trip
+        going = true; const docs = {}, late = SAVES.map(k => [k, JSON.parse(box.getItem(k))]).filter(([, o]) => o && o.started && o.rev !== o.synced); for (const [k, o] of late) { o.synced = o.rev; docs[k.split('-')[2]] = o; }
+        if (await window.questBye({ epoch: epoch || '0', docs })) for (const [k, o] of late) box.setItem(k, JSON.stringify(o));
+      } else for (let i = 0; i < 80 && open(); i++) await new Promise(r => setTimeout(r, 50));
+    } catch (e) { }
+    if (!window.questBye) await plain('/_api/logout', { method: 'POST', headers: { 'X-Home-App': '1' } }).catch(() => { }); going = true; try { Storage.prototype.setItem = () => { }; } catch (e) { } addEventListener('beforeunload', e => e.stopImmediatePropagation(), true); out();
   }
 
   // a small window that asks for the PIN before anything happens

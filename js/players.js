@@ -24,6 +24,12 @@
       toast(names.length === 1 ? `${c.name}: ${CHEER[c.kind]?.[1] || "Hooray!"} +${r.coins} coins` : `${names.length} friends cheered for you! +${r.coins} coins`, CHEER[c.kind]?.[0]);
     } catch (e) { }
   }
+  // the voices of the three subjects are fetched quietly while the home screen is open, so a door opens at once. Not on a phone's own data.
+  async function ahead() {
+    const c = navigator.connection; if (!window.QUEST_HOSTED || !navigator.serviceWorker?.controller || c?.saveData || c?.type === "cellular" || /2g|3g/.test(c?.effectiveType || "")) return;
+    try { const have = (await (await caches.open("quest-sounds")).keys()).map(r => r.url); for (const f of ["r/core", "n/core", "w/core", ...(c ? ["r/words", "n/nums"] : [])]) { if (have.some(u => u.includes(`/audio/${f}.mp3`))) continue; while (document.hidden || app.className !== "home") await new Promise(r => setTimeout(r, 3000)); await (await fetch(`audio/${f}.mp3`, { priority: "low" })).arrayBuffer(); } } catch (e) { }
+  }
+  setTimeout(ahead, 5000);
   function shut() { box?.remove(); box = null; }
   function sheet(cls, title, ...body) {
     shut(); const back = btn("pl-x", () => { fx.tap(); shut(); }, "\u2715"); back.setAttribute("aria-label", "Close"); box = el("div", "pl-back", el("div", "pl-sheet " + cls, el("header", "", el("h2", "", title), back), ...body)); const d = box.firstChild; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", title);

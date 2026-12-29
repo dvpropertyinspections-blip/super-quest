@@ -24,13 +24,15 @@
   }
   const logo = () => el('h1', '', 'Super', el('b', '', 'Quest'));
   async function send(path, body) {
-    let r, j = {}; try { r = await fetch(SERVER + '/_api/quest/' + path, { method: 'POST', ...(WEB ? { mode: 'cors', credentials: 'omit' } : {}), headers: { 'Content-Type': 'application/json', ...(WEB ? {} : { 'X-Home-App': '1' }) }, body: JSON.stringify(body) }); j = await r.json(); } catch (e) { }
+    let r, j = {}; try { r = await fetch(SERVER + '/_api/quest/' + path, { method: 'POST', ...(WEB ? { mode: 'cors', credentials: 'omit' } : {}), headers: WEB ? { 'Content-Type': 'text/plain' } : { 'Content-Type': 'application/json', 'X-Home-App': '1' }, body: JSON.stringify(body) }); j = await r.json(); } catch (e) { }
     if (!r || !r.ok) throw new Error(j.message || 'The game cannot be reached. Please check the internet and try again.'); return j;
   }
   function enter(j, hello) {
     const me = j.me; if (WEB) { const p = { name: me.name, base: me.base, n: me.n, code: me.code }; mem.set(KNOWN, [p, ...(mem.get(KNOWN) || []).filter(x => !same(x, p))].slice(0, 16)); mem.set(FAMILY, me.code); } mem.set('super-quest-me', me);
     if (WEB && !mem.set(KEY, j.token)) return tell('This browser does not let the game remember anything. Please turn off private browsing.', true);
-    tell(hello); if (talk) speak(hello); setTimeout(() => location.replace(GAME), hello.includes('coins') ? 2600 : 500);
+    if (WEB) try { sessionStorage.setItem('super-quest-start', JSON.stringify({ at: Date.now(), pack: j.start })); } catch (e) { } // the game then needs no trip of its own
+   
+    tell(hello); if (talk) speak(hello); setTimeout(() => location.replace(GAME), hello.includes('coins') ? 2300 : 350);
   }
 
   // ---------- who is playing? ----------
